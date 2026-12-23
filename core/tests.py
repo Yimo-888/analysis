@@ -126,9 +126,9 @@ class PhantomStockoutTests(TestCase):
 class ProfitTests(TestCase):
     today = date(2026, 1, 1)
 
-    def product(self, sku, sales, size="M"):
+    def product(self, sku, sales, size="M", cost=2):
         product = Product.objects.create(
-            sku=sku, name=sku, brand="B", cost_per_unit=2, max_size=size)
+            sku=sku, name=sku, brand="B", cost_per_unit=cost, max_size=size)
         for days_ago, units in sales:
             DailySale.objects.create(
                 product=product, date=self.today - timedelta(days=days_ago), units=units)
@@ -146,6 +146,13 @@ class ProfitTests(TestCase):
         page = self.client.get("/analytics-v2/sku/PACK/", secure=True)
         self.assertContains(page, "7 packs sold")
         self.assertContains(page, "$66.08")
+
+    def test_daily_profit_rounds_exact_half_cents_to_even(self):
+        up = self.product("UP", [(1, 1), (2, 2)], size="S", cost="2.07")
+        down = self.product("DOWN", [(1, 1), (2, 4)], size="S", cost="2.03")
+        run_engine(self.today)
+        self.assertEqual(up.v1stats.profit_per_day, 11.30)  # 22.59 / 2
+        self.assertEqual(down.v1stats.profit_per_day, 18.92)  # 37.85 / 2
 
     def test_no_sales_means_zero_profit(self):
         product = self.product("IDLE", [])

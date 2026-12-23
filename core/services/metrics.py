@@ -123,7 +123,7 @@ def compute_base_metrics(p, sales_by_day, ref_date):
         "sell_through_rate": round(grounded_sell_through, 4),
         "days_of_inventory": round(days_of_inventory, 1),
         "roi": round(roi, 4),
-        "profit_total": profit_unit * total_units,
+        "profit_total": round(profit_unit * total_units, 2),
         "inventory_value": round(current_inv * cost_unit, 2),
         "expected_tier": exp_tier,
         "current_inventory": current_inv,

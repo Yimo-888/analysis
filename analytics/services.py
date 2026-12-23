@@ -6,6 +6,7 @@ inventory turnover, and a Pareto-optimal frontier over (sales, profit, ROI).
 The snapshot sell-through ratio shown for comparison is separate from this score.
 """
 import math
+from decimal import Decimal
 
 from core.services.metrics import normalizer
 
@@ -57,7 +58,9 @@ def _classical_metrics(r):
     r["inventory_turnover"] = round(turnover, 1)
     r["suggested_qty"] = suggested
     r["growth_rate_pct"] = round(growth, 1)
-    r["profit_per_day"] = round(r["profit_total"] / max(r["days_with_sales"], 1), 2)
+    # Divide the cent-rounded total in decimal so exact half cents round to even.
+    total = Decimal(str(r["profit_total"]))
+    r["profit_per_day"] = float(round(total / max(r["days_with_sales"], 1), 2))
     r["roi_pct"] = round(r["roi"] * 100, 2)
     r["sell_through_pct"] = round(r["sell_through_rate"] * 100, 2)
 
@@ -105,7 +108,7 @@ def build_product_stats(rows, ref_date):
         ProductStats(
             product_id=r["_pid"], run_date=ref_date,
             stock=r["current_inventory"], daily_sales=round(r["weighted_daily_sales"], 2),
-            days_supply=r["days_supply"], total_profit=round(r["profit_total"], 2),
+            days_supply=r["days_supply"], total_profit=r["profit_total"],
             roi_pct=r["roi_pct"], score=r["score_balanced"], is_pareto=r["is_pareto"],
             status=r["status"], profit_per_day=r["profit_per_day"],
             sell_through_pct=r["sell_through_pct"], reorder_point=r["reorder_point"],
