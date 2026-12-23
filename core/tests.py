@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from django.test import TestCase
 
+from analytics.models import ProductStats
 from analytics.services import pareto_optimal_flags
 from automation.models import Listing, PostingJob
 from automation.services import VARIANTS_PER_PRODUCT, expand
@@ -101,6 +102,55 @@ class PhantomStockoutTests(TestCase):
         self.assertLess(m["sell_through_rate"], 1.0)
 
 
+class ProfitTests(TestCase):
+    today = date(2026, 1, 1)
+
+    def product(self, sku, sales, size="M"):
+        product = Product.objects.create(
+            sku=sku, name=sku, brand="B", cost_per_unit=2, max_size=size)
+        for days_ago, units in sales:
+            DailySale.objects.create(
+                product=product, date=self.today - timedelta(days=days_ago), units=units)
+        return product
+
+    def test_profit_uses_pack_margin_and_sales_in_the_last_year(self):
+        product = self.product("PACK", [(0, 4), (364, 3), (365, 100)])
+        run_engine(self.today)
+        # T5, size M sells for $13.44 and contains two $2 units.
+        self.assertEqual(product.v1stats.total_profit, 66.08)  # 7 × (13.44 - 4)
+        self.assertEqual(product.v1stats.profit_per_day, 33.04)  # two selling days
+        self.assertEqual(product.v1stats.roi_pct, 236)
+        detail = self.client.get("/analytics/product/PACK/", secure=True).json()
+        self.assertEqual(detail["metrics"]["profit_per_day"], 33.04)
+
+    def test_no_sales_means_zero_profit(self):
+        product = self.product("IDLE", [])
+        run_engine(self.today)
+        self.assertEqual(product.v1stats.total_profit, 0)
+        self.assertEqual(product.v1stats.profit_per_day, 0)
+
+    def test_identical_sales_and_costs_give_identical_profit_across_ids(self):
+        a = self.product("FIRST", [(0, 3)])
+        b = self.product("SECOND", [(0, 3)])
+        run_engine(self.today)
+        self.assertEqual(a.v1stats.total_profit, b.v1stats.total_profit)
+        self.assertEqual(a.v1stats.profit_per_day, b.v1stats.profit_per_day)
+
+    def test_profit_chart_and_table_rank_by_total_profit(self):
+        # The smaller pack sells more units than PACK-11 but earns less.
+        self.product("SMALL", [(0, 13)], size="S")  # 13 × $7.60 = $98.80
+        for units in range(1, 13):
+            self.product(f"PACK-{units}", [(0, units)])
+        run_engine(self.today)
+        response = self.client.get("/analytics/?sort=profit", secure=True)
+        expected = [(f"PACK-{n}", round(9.44 * n, 2)) for n in range(12, 0, -1)]
+        expected.insert(2, ("SMALL", 98.80))
+        chart = response.context["top_profit"]
+        self.assertEqual([(row["label"], row["value"]) for row in chart], expected[:12])
+        table = response.context["table"]
+        self.assertEqual([(row.product.sku, row.total_profit) for row in table], expected)
+
+
 class EngineRunTests(TestCase):
     def setUp(self):
         today = date(2026, 1, 1)
@@ -113,7 +163,6 @@ class EngineRunTests(TestCase):
                 DailySale.objects.create(product=p, date=today - timedelta(days=d), units=(i % 3) + 1)
 
     def test_run_writes_dense_ranks_and_v1_stats(self):
-        from analytics.models import ProductStats
         summary = run_engine(run_date=date(2026, 1, 1))
         self.assertEqual(summary["products"], 20)
         self.assertEqual(AnalyticsResult.objects.count(), 20)
