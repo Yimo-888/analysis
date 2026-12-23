@@ -1,5 +1,7 @@
 # Inventory decisions for perishable goods
 
+[![Django tests](https://github.com/Yimo-888/analysis/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Yimo-888/analysis/actions/workflows/tests.yml)
+
 This demo helps inventory teams decide what to restock, put on hold or discount.
 It ranks products using sales, stock and costs, then explains each recommendation.
 
