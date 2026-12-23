@@ -221,9 +221,9 @@ class ViewSmokeTests(TestCase):
                 "/automation/", f"/automation/jobs/{self.job_pk}/",
                 "/lifecycle/", "/lifecycle/clearance/"]
         for url in urls:
-            self.assertEqual(self.client.get(url).status_code, 200, url)
+            self.assertEqual(self.client.get(url, secure=True).status_code, 200, url)
         sku = Product.objects.first().sku
-        self.assertEqual(self.client.get(f"/analytics-v2/sku/{sku}/").status_code, 200)
-        resp = self.client.get(f"/analytics/product/{sku}/")
+        self.assertEqual(self.client.get(f"/analytics-v2/sku/{sku}/", secure=True).status_code, 200)
+        resp = self.client.get(f"/analytics/product/{sku}/", secure=True)
         self.assertEqual(resp.status_code, 200)
         self.assertIn("metrics", resp.json())

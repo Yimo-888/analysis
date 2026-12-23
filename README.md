@@ -107,7 +107,7 @@ inventory and correctly freezes it.
 python -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo          # synthetic catalog + sales + analytics
-python manage.py runserver          # → http://127.0.0.1:8000
+DEBUG=1 python manage.py runserver  # local HTTP only, http://127.0.0.1:8000
 ```
 
 Run the test suite:

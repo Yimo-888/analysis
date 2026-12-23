@@ -18,7 +18,7 @@ def _env_bool(key, default):
 # A throwaway key is fine for a public read-only demo; override in production.
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-secret-change-me")
 
-DEBUG = _env_bool("DEBUG", True)
+DEBUG = _env_bool("DEBUG", False)
 
 # Accept the host the platform assigns us (Render sets RENDER_EXTERNAL_HOSTNAME).
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".onrender.com", ".railway.app", ".fly.dev"]
@@ -98,8 +98,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # CSS is inlined in the base template, so a static dir is optional.
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
-# Manifest (hashed, cache-busted) static files in production; plain storage in
-# dev/tests so the {% static %} tag works without running collectstatic first.
+# Use plain storage for local development with DEBUG=1.
 _staticfiles_backend = (
     "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
     else "whitenoise.storage.CompressedManifestStaticFilesStorage"
