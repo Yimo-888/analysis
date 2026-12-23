@@ -6,24 +6,23 @@ from .models import AnalyticsResult, Product
 APPS = [
     {
         "name": "Analytics v1", "badge": "", "url": "analytics:dashboard", "icon": "bi-graph-up",
-        "tagline": "The original, textbook design.",
-        "blurb": "Normalizes sales / profit / ROI, finds the Pareto-optimal frontier, "
-                 "and scores on a fixed weighting. Elegant — and it broke on real data.",
+        "tagline": "Compare the original score with the v2 stockout rule.",
+        "blurb": "Explore sales, profit and ROI. See why current stock can give a "
+                 "misleading picture of demand when a product sells out.",
         "color": "secondary",
     },
     {
         "name": "Analytics v2", "badge": "", "url": "analytics2:dashboard", "icon": "bi-bar-chart-line",
-        "tagline": "The production rewrite the company adopted.",
-        "blurb": "Grounds sell-through in average inventory, ranks the catalog, and runs an "
-                 "8-way category cascade that survives messy operational data.",
+        "tagline": "The v2 approach reflects the design I used in my previous role.",
+        "blurb": "Rank products by sales velocity, sell-through and ROI. Open a product "
+                 "to see its category, recommended action and any clearance discount.",
         "color": "success",
     },
     {
         "name": "Automation", "badge": "", "url": "automation:overview", "icon": "bi-lightning-charge",
-        "tagline": "One-click marketplace listing posting.",
-        "blurb": "Processes the whole catalog in one run — explodes each base SKU into variant "
-                 "listings (variant type × pack size), generates each SKU and title, and posts "
-                 "them in bulk batch jobs with per-item status tracking.",
+        "tagline": "Simulated marketplace listings.",
+        "blurb": "Review generated product variants and track the status of each listing "
+                 "in a simulated batch.",
         "color": "primary",
     },
     {

@@ -6,11 +6,10 @@
 {% block content %}
 
 <div class="module-intro rounded p-3 mb-4">
-  <h1 class="h4 mb-1">Analytics v2 <span class="badge bg-success">production</span></h1>
-  <p class="mb-0 text-muted">The rewrite the company adopted. Grounds sell-through in
-    <em>average</em> inventory, ranks the catalog on a composite score, and runs an
-    <strong>8-way category cascade</strong> off portfolio-wide percentiles. Output feeds the
-    <a href="{% url 'lifecycle:dashboard' %}">lifecycle</a> tiers and clearance pricing.</p>
+  <h1 class="h4 mb-1">Analytics v2 <span class="badge bg-success">Synthetic data</span></h1>
+  <p class="mb-0 text-muted">The v2 approach reflects the design I used in my previous role.
+    Each product gets a score based on sales velocity (40%), sell-through (30%) and ROI (30%).
+    Its category guides <a href="{% url 'lifecycle:dashboard' %}">restocking and clearance decisions</a>.</p>
 </div>
 
 {% if empty %}
@@ -29,7 +28,7 @@
     <div class="d-flex flex-wrap gap-2 mt-2">
       {% for c in cat_rows %}
         <span class="badge text-bg-light border">
-          <span class="badge bg-{{ c.color }}">&nbsp;</span> {{ c.category }}: <strong>{{ c.count }}</strong></span>
+          <span aria-hidden="true" style="color:{{ c.hex }}">●</span> {{ c.category }} &middot; <strong>{{ c.count }}</strong></span>
       {% endfor %}
     </div></div></div></div>
 </div>
@@ -40,19 +39,18 @@
     <canvas id="catChart" height="240"></canvas>
   </div></div></div>
   <div class="col-lg-7"><div class="card shadow-sm h-100"><div class="card-body">
-    <h2 class="h6 text-uppercase text-muted">Power-law rank curve</h2>
-    <p class="small text-muted">Portfolio score vs. rank — a few SKUs carry the catalog; the long
-      tail is the liquidation/disposal pool.</p>
+    <h2 class="h6 text-uppercase text-muted">Product score by rank</h2>
+    <p class="small text-muted">Products below the top 65% go through a clearance or write-off review.</p>
     <canvas id="curveChart" height="150"></canvas>
   </div></div></div>
 </div>
 
 <div class="card shadow-sm mt-4"><div class="card-body">
-  <h2 class="h6 text-uppercase text-muted">Top movers</h2>
+  <h2 class="h6 text-uppercase text-muted">Top 10 products by score</h2>
   <div class="table-responsive">
   <table class="table table-sm align-middle mb-0">
     <thead><tr><th>#</th><th>SKU</th><th>Name</th><th>Category</th>
-      <th class="text-end">Vel/d</th><th class="text-end">Sell-through</th><th class="text-end">ROI</th></tr></thead>
+      <th class="text-end">Units / selling day</th><th class="text-end">Sell-through</th><th class="text-end">ROI</th></tr></thead>
     <tbody>
     {% for r in top_movers %}
       <tr>
@@ -60,9 +58,9 @@
         <td><a href="{% url 'analytics2:sku_detail' r.product.sku %}">{{ r.product.sku }}</a></td>
         <td>{{ r.product.name }}</td>
         <td><span class="badge bg-{{ cat_colors|get_item:r.category|default:'secondary' }}">{{ r.category }}</span></td>
-        <td class="text-end">{{ r.weighted_daily_sales|floatformat:2 }}</td>
-        <td class="text-end">{{ r.sell_through_rate|floatformat:2 }}</td>
-        <td class="text-end">{{ r.roi|floatformat:2 }}</td>
+        <td class="text-end">{{ r.velocity|floatformat:2 }}</td>
+        <td class="text-end">{{ r.sell_through_rate|percent }}</td>
+        <td class="text-end">{{ r.roi|percent }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -84,7 +82,8 @@
       type: 'doughnut',
       data: { labels: cats.map(c => c.category),
         datasets: [{ data: cats.map(c => c.count), backgroundColor: cats.map(c => c.hex) }] },
-      options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+      options: { aspectRatio: 1.2,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
     });
     const curve = JSON.parse(document.getElementById('curveData').textContent);
     new Chart(document.getElementById('curveChart'), {

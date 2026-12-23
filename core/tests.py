@@ -70,6 +70,10 @@ class DiscountTests(TestCase):
         self.assertEqual(interp_factor(400, bps), 20)
         self.assertEqual(interp_factor(150, bps), 5)
 
+    def test_clearance_rounds_weighted_factors(self):
+        # Last rank, 395 days old, 999 days of inventory: 10 + 9 + 6.78 + 12.
+        self.assertEqual(discount_for(self._m(100, 395, 999), catalog_size=100), 38)
+
 
 class RoutingTests(TestCase):
     def test_sealed_dispose_candidate_rescued_to_marketplace(self):
@@ -91,6 +95,23 @@ class ParetoTests(TestCase):
 
 
 class PhantomStockoutTests(TestCase):
+    def test_stockout_comparison_and_watch_decision(self):
+        today = date(2026, 1, 1)
+        p = Product.objects.create(sku="DEMO-PHANTOM", name="Stockout", brand="B",
+                                   current_inventory=0, avg_window_inventory=50, cost_per_unit=3)
+        DailySale.objects.create(product=p, date=today - timedelta(days=45), units=40)
+        run_engine(today)
+        self.assertEqual(p.result.lifecycle_tier, "WATCH")
+        self.assertEqual(p.result.discount_pct, 0)
+        comparison = self.client.get("/analytics/", secure=True)
+        self.assertContains(comparison, "40.00×")
+        self.assertContains(comparison, "44.44%")
+        self.assertContains(comparison, "Slow Mover/Watch")
+        for url in ["/analytics-v2/", "/analytics-v2/catalog/"]:
+            response = self.client.get(url, secure=True)
+            self.assertContains(response, "Synthetic data")
+            self.assertContains(response, ">40.00</td>")  # 40 packs on one selling day
+
     def test_grounded_str_does_not_explode_when_oos(self):
         today = date(2026, 1, 1)
         p = {"sku": "X", "current_inventory": 0, "avg_window_inventory": 50,
@@ -122,6 +143,9 @@ class ProfitTests(TestCase):
         self.assertEqual(product.v1stats.roi_pct, 236)
         detail = self.client.get("/analytics/product/PACK/", secure=True).json()
         self.assertEqual(detail["metrics"]["profit_per_day"], 33.04)
+        page = self.client.get("/analytics-v2/sku/PACK/", secure=True)
+        self.assertContains(page, "7 packs sold")
+        self.assertContains(page, "$66.08")
 
     def test_no_sales_means_zero_profit(self):
         product = self.product("IDLE", [])

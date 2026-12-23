@@ -3,7 +3,8 @@ from datetime import timedelta
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 
-from core.models import AnalyticsResult, DailySale, Product
+from core.models import AnalyticsResult, Product
+from lifecycle.services import TIER_COLORS
 
 from .models import ProductStats
 
@@ -43,12 +44,9 @@ def dashboard(request):
         table = table.filter(status=status)
     table = list(table.order_by(order_field)[:300])
 
-    # v1 → v2 design-evolution callout (kept compact)
-    cases = []
-    for sku in ["DEMO-PHANTOM", "DEMO-DOOMED", "DEMO-HEALTHYOLD"]:
-        r = AnalyticsResult.objects.select_related("product").filter(product__sku=sku).first()
-        if r:
-            cases.append(r)
+    case_skus = ["DEMO-PHANTOM", "DEMO-DOOMED", "DEMO-HEALTHYOLD"]
+    results = AnalyticsResult.objects.select_related("product").filter(product__sku__in=case_skus)
+    examples = {r.product.sku: r for r in results}
 
     return render(request, "analytics/dashboard.html", {
         "empty": False,
@@ -62,7 +60,9 @@ def dashboard(request):
         "q": q, "status": status, "sort": sort,
         "sort_label": SORTS.get(sort, SORTS["score"])[1],
         "sorts": [(k, v[1]) for k, v in SORTS.items()],
-        "cases": cases,
+        "cases": [examples[sku] for sku in case_skus if sku in examples],
+        "phantom": examples.get("DEMO-PHANTOM"),
+        "tier_colors": TIER_COLORS,
     })
 
 

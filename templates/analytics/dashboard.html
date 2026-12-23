@@ -1,19 +1,50 @@
 {% extends "core/base.html" %}
-{% load humanize %}
+{% load humanize core_extras %}
 {% block title %}Analytics (v1){% endblock %}
 {% block content %}
 
 <div class="module-intro rounded p-3 mb-4">
-  <h1 class="h4 mb-1">Inventory Analytics <span class="badge bg-secondary">v1 · original design</span></h1>
-  <p class="mb-0 text-muted">My first analytics engine — classical inventory theory: weighted demand,
-    safety stock, reorder point, EOQ, inventory turnover, and a Pareto-optimal frontier. It reads
-    demand off <em>current</em> stock, which is why I later rewrote it as
-    <a href="{% url 'analytics2:dashboard' %}">v2</a>.</p>
+  <h1 class="h4 mb-1">Analytics v1 <span class="badge bg-secondary">Original design</span></h1>
+  <p class="mb-0 text-muted">The original score combines weighted daily sales, profit and ROI.
+    Its separate sell-through ratio can be misleading when stock runs out.</p>
 </div>
 
 {% if empty %}
   <div class="alert alert-warning">No data yet — run <code>python manage.py seed_demo</code>.</div>
 {% else %}
+
+{% if cases %}
+<section class="card mb-4" id="comparison"><div class="card-body">
+  <h2 class="h5">v1 vs. v2 &middot; What changes when stock runs out?</h2>
+  <p class="text-muted">v1 divides annual sales by current stock, using 1 when stock is zero.
+    <a href="{% url 'analytics2:dashboard' %}">v2</a> divides sales by the sum of sales and average stock,
+    then checks availability and recent sales.</p>
+  <div class="table-responsive">
+    <table class="table align-middle mb-2">
+      <thead><tr><th>SKU</th><th class="text-end">Stock</th><th class="text-end">v1 ratio</th>
+        <th>v1 verdict</th><th class="text-end">v2 sell-through</th><th>v2 category</th><th>Tier</th></tr></thead>
+      <tbody>
+      {% for r in cases %}
+        <tr>
+          <td><a href="{% url 'analytics2:sku_detail' r.product.sku %}" class="fw-semibold">{{ r.product.sku }}</a></td>
+          <td class="text-end">{{ r.product.current_inventory }}</td>
+          <td class="text-end">{{ r.naive_sell_through|floatformat:2 }}×</td>
+          <td>{{ r.v1_verdict }}</td>
+          <td class="text-end">{{ r.sell_through_rate|percent }}</td>
+          <td>{{ r.category }}</td>
+          <td><span class="badge bg-{{ tier_colors|get_item:r.lifecycle_tier }}">{{ r.lifecycle_tier }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if phantom %}
+    <div class="border-start border-4 border-primary p-3">
+      <strong>{{ phantom.product.sku }}</strong> &middot; {{ phantom.category_reason }}
+    </div>
+  {% endif %}
+</div></section>
+{% endif %}
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3"><div class="card shadow-sm text-center h-100"><div class="card-body">
@@ -50,11 +81,11 @@
 
 <div class="row g-4 mb-4">
   <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
-    <h2 class="h6">💲 Top Products by Profit</h2>
+    <h2 class="h6">Top products by gross profit (365 days, USD)</h2>
     <canvas id="profitChart" height="200"></canvas>
   </div></div></div>
   <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
-    <h2 class="h6">％ Top Products by ROI</h2>
+    <h2 class="h6">Top products by ROI (%)</h2>
     <canvas id="roiChart" height="200"></canvas>
   </div></div></div>
 </div>
@@ -66,7 +97,7 @@
     <thead><tr>
       <th>Product ID</th><th>Name</th><th class="text-end">Stock</th>
       <th class="text-end">Daily Sales</th><th class="text-end">Days Supply</th>
-      <th class="text-end">Profit</th><th class="text-end">ROI</th><th class="text-end">Score</th>
+      <th class="text-end">Gross profit (365d)</th><th class="text-end">ROI</th><th class="text-end">Score</th>
       <th>Status</th><th>Actions</th>
     </tr></thead>
     <tbody>
@@ -88,21 +119,6 @@
     {% endfor %}
     </tbody>
   </table>
-  </div>
-</div></div>
-
-<div class="card shadow-sm mt-4 border-warning"><div class="card-body">
-  <h2 class="h6 text-uppercase text-warning">Design note — why I rewrote this as v2</h2>
-  <p class="small mb-2">v1 reads demand off <em>current</em> stock. These three SKUs are where v2
-    (grounded in average inventory) reads them differently:</p>
-  <div class="row g-2">
-    {% for r in cases %}
-    <div class="col-md-4"><div class="border rounded p-2 h-100 small">
-      <a href="{% url 'analytics2:sku_detail' r.product.sku %}">{{ r.product.sku }}</a><br>
-      v1: <strong>{{ r.v1_verdict }}</strong> · v2: <strong>{{ r.category }}</strong><br>
-      <span class="text-muted">naive STR {{ r.naive_sell_through|floatformat:2 }} → grounded {{ r.sell_through_rate|floatformat:2 }}</span>
-    </div></div>
-    {% endfor %}
   </div>
 </div></div>
 
@@ -129,8 +145,8 @@
         <h6 class="text-muted text-uppercase small">Performance Metrics</h6>
         <div class="row g-2 mb-2">
           {% include "analytics/_metric.html" with id="m_wds" label="Weighted Daily Sales" color="primary" %}
-          {% include "analytics/_metric.html" with id="m_ppd" label="Profit Per Day Available" color="success" %}
-          {% include "analytics/_metric.html" with id="m_str" label="Sell-Through Rate" color="warning" %}
+          {% include "analytics/_metric.html" with id="m_ppd" label="Gross profit per selling day" color="success" %}
+          {% include "analytics/_metric.html" with id="m_str" label="v2 sell-through" color="warning" %}
           {% include "analytics/_metric.html" with id="m_inv" label="Current Inventory" color="success" %}
         </div>
         <h6 class="text-muted text-uppercase small">Inventory Management</h6>
@@ -189,7 +205,7 @@
     document.getElementById('modalTitle').textContent = d.name;
     const m = d.metrics;
     set('m_wds', m.weighted_daily_sales);
-    set('m_ppd', '$' + m.profit_per_day);
+    set('m_ppd', '$' + m.profit_per_day.toFixed(2));
     set('m_str', m.sell_through_pct + '%');
     set('m_inv', m.current_inventory);
     set('m_rop', m.reorder_point);

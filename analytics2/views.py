@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, render
 
 from core.models import AnalyticsResult, Product
 from core.services import pricing
+from core.services.metrics import WINDOW_DAYS
 from lifecycle.services import TIER_COLORS, discount_components
 
 from .services import CATEGORY_COLORS, CATEGORY_ORDER
@@ -27,10 +28,14 @@ def dashboard(request):
     for c in CATEGORY_ORDER:
         if counts.get(c):
             color = CATEGORY_COLORS.get(c, "secondary")
-            cat_rows.append({"category": c, "count": counts[c], "color": color, "hex": COLOR_HEX[color]})
+            hex_color = "#ea580c" if c == "Slow Mover/Watch" else COLOR_HEX[color]
+            cat_rows.append({"category": c, "count": counts[c], "hex": hex_color})
 
     step = max(1, len(results) // 120)
-    curve = [{"x": r.portfolio_rank, "y": round(r.portfolio_score, 4)} for r in results[::step]]
+    sample = results[::step]
+    if sample[-1] != results[-1]:
+        sample.append(results[-1])
+    curve = [{"x": r.portfolio_rank, "y": round(r.portfolio_score, 4)} for r in sample]
 
     return render(request, "analytics2/dashboard.html", {
         "empty": False,
@@ -65,16 +70,17 @@ def catalog_list(request):
 
 
 def sku_detail(request, sku):
-    product = get_object_or_404(Product, sku=sku)
+    product = get_object_or_404(Product.objects.select_related("result", "v1stats"), sku=sku)
     try:
         r = product.result
     except AnalyticsResult.DoesNotExist:
         raise Http404("No analytics for this SKU yet — run the engine.")
 
-    cutoff = r.run_date - timedelta(days=140)
-    sales = {s.date: s.units for s in product.sales.filter(date__gt=cutoff)}
+    cutoff = r.run_date - timedelta(days=WINDOW_DAYS)
+    sales = dict(product.sales.filter(
+        date__gt=cutoff, date__lte=r.run_date, units__gt=0).values_list("date", "units"))
     spark = []
-    for i in range(140, -1, -1):
+    for i in range(139, -1, -1):
         d = r.run_date - timedelta(days=i)
         spark.append({"x": d.isoformat(), "y": sales.get(d, 0)})
 
@@ -89,5 +95,7 @@ def sku_detail(request, sku):
         "cat_color": CATEGORY_COLORS.get(r.category, "secondary"),
         "tier_color": TIER_COLORS.get(r.lifecycle_tier, "secondary"),
         "breakdown": breakdown,
-        "unit_cost": pricing.pack_cost(product.cost_per_unit, product.max_size),
+        "packs_sold": sum(sales.values()),
+        "pack_cost": pricing.pack_cost(product.cost_per_unit, product.max_size),
+        "pack_price": pricing.price(r.expected_tier, product.max_size),
     })

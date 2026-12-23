@@ -35,7 +35,7 @@
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
   <thead><tr><th>#</th><th>SKU</th><th>Name</th><th>Brand</th><th>Category</th><th>Tier</th>
-    <th class="text-end">Vel/d</th><th class="text-end">STR</th><th class="text-end">DOI</th>
+    <th class="text-end">Units / selling day</th><th class="text-end">Sell-through</th><th class="text-end">DOI</th>
     <th class="text-end">ROI</th><th class="text-end">Disc</th></tr></thead>
   <tbody>
   {% for r in results %}
@@ -46,10 +46,10 @@
       <td class="text-muted small">{{ r.product.brand }}</td>
       <td><span class="badge bg-{{ cat_colors|get_item:r.category|default:'secondary' }}">{{ r.category }}</span></td>
       <td><span class="badge bg-{{ tier_colors|get_item:r.lifecycle_tier|default:'secondary' }}">{{ r.lifecycle_tier }}</span></td>
-      <td class="text-end">{{ r.weighted_daily_sales|floatformat:2 }}</td>
-      <td class="text-end">{{ r.sell_through_rate|floatformat:2 }}</td>
+      <td class="text-end">{{ r.velocity|floatformat:2 }}</td>
+      <td class="text-end">{{ r.sell_through_rate|percent }}</td>
       <td class="text-end">{{ r.days_of_inventory|floatformat:0 }}</td>
-      <td class="text-end">{{ r.roi|floatformat:2 }}</td>
+      <td class="text-end">{{ r.roi|percent }}</td>
       <td class="text-end">{% if r.discount_pct %}<span class="text-danger fw-semibold">{{ r.discount_pct }}%</span>{% else %}—{% endif %}</td>
     </tr>
   {% empty %}

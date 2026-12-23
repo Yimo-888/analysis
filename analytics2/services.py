@@ -1,9 +1,8 @@
 """
-analytics2 (v2) — the production design the engine actually ships.
+analytics2 (v2) — catalog ranking and classification.
 
 Grounds sell-through in *average* inventory, scores and ranks the catalog, then
-runs an explicit 8-way category cascade off portfolio-wide percentiles. This is
-the version that survives messy operational data.
+runs an explicit 8-way category cascade off portfolio-wide percentiles.
 """
 from core.services.metrics import median, normalizer, percentile
 
@@ -39,8 +38,8 @@ def categorize(m, stats, boundary_rank):
         return "New High Performer", "New SKU already above median — protect from demotion."
     if m["current_inventory"] <= 0 and m["days_since_sale"] > 30:
         return "Slow Mover/Watch", (
-            f"Out of stock, no sale in {m['days_since_sale']}d — freeze purchasing, "
-            f"don't liquidate (may just be temporarily OOS).")
+            f"Out of stock with no sales for {m['days_since_sale']} days. "
+            "Pause purchasing and check availability. A stockout can hide demand.")
     if m["sell_through_rate"] > stats["str_p75"] and m["roi"] > stats["roi_median"]:
         return "High-Demand Rare Item", "Top-quartile sell-through and above-median ROI."
     if m["is_pareto"]:
