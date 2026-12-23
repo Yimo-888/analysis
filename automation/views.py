@@ -28,11 +28,11 @@ def overview(request):
     catalog_size = Product.objects.count()
     posted = status_counts.get("POSTED", 0)
 
-    # the connected pipeline steps (first step shows the live catalog size)
+    # The seed command only expands a sample of the catalog.
     steps = []
     for i, (name, detail) in enumerate(PIPELINE_STEPS):
         steps.append({"name": name,
-                      "detail": f"{catalog_size:,} SKUs" if i == 0 else detail})
+                      "detail": f"{n_base:,} sample SKUs" if i == 0 else detail})
 
     sample = listings.select_related("base_product").first()
     sample_variants, sample_base = [], None
@@ -54,7 +54,6 @@ def overview(request):
         "n_base": n_base,
         "catalog_size": catalog_size,
         "variants_per": VARIANTS_PER_PRODUCT,
-        "throughput": max(1, round(total / 60)),   # illustrative listings/sec
         "steps": steps,
         "status_dist": status_dist,
         "sample_base": sample_base,

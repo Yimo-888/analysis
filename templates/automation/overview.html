@@ -5,10 +5,9 @@
 {% block content %}
 
 <div class="module-intro rounded p-3 mb-4">
-  <h1 class="h4 mb-1">Automation — One-Click Listing Posting</h1>
-  <p class="mb-0 text-muted">Listing every variant by hand doesn't scale. This pipeline turns the
-    <strong>whole catalog</strong> into marketplace listings in a single run — each base SKU
-    fanned into {{ variants_per }} variants, generated, and posted in bulk with per-item tracking.</p>
+  <h1 class="h4 mb-1">Automation &middot; Simulated marketplace listings</h1>
+  <p class="mb-0 text-muted">The demo generates variants for a sample of products and assigns
+    simulated posting results. No listings are sent to a marketplace.</p>
 </div>
 
 {% if empty %}
@@ -18,10 +17,10 @@
 <!-- one-click run -->
 <div class="card shadow-sm mb-4"><div class="card-body text-center py-4">
   <button id="runBtn" class="btn btn-primary btn-lg px-4" onclick="runPipeline()">
-    ▶ Run listing automation
+    ▶ Replay listing simulation
   </button>
   <div class="text-muted small mt-2">
-    one click → processes all {{ catalog_size|intcomma }} SKUs → ~{{ catalog_size|intcomma }}×{{ variants_per }} listings
+    {{ n_base|intcomma }} sample products &middot; {{ total|intcomma }} generated listings
   </div>
   <div id="runProgress" class="progress mt-3 mx-auto" style="max-width:520px;height:1.3rem;display:none">
     <div id="runBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width:0%">0%</div>
@@ -54,12 +53,12 @@
     <div class="display-6">{{ total|intcomma }}</div>
     <div class="small text-muted">from {{ n_base|intcomma }} products</div></div></div></div>
   <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small text-uppercase">Success rate</div>
+    <div class="text-muted small text-uppercase">Posted in simulation</div>
     <div class="display-6 text-success">{{ success_rate }}%</div>
     <div class="small text-muted">{{ failed }} failed · {{ pending }} pending</div></div></div></div>
   <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-    <div class="text-muted small text-uppercase">Throughput</div>
-    <div class="display-6">≈{{ throughput }}<span class="fs-6 text-muted">/sec</span></div></div></div></div>
+    <div class="text-muted small text-uppercase">Simulated jobs</div>
+    <div class="display-6">{{ jobs|length }}</div></div></div></div>
 </div>
 
 <div class="row g-4">
@@ -87,7 +86,7 @@
 </div>
 
 <div class="card shadow-sm mt-4"><div class="card-body">
-  <h2 class="h6 text-uppercase text-muted">Posting jobs (one click each)</h2>
+  <h2 class="h6 text-uppercase text-muted">Simulated posting jobs</h2>
   <div class="table-responsive"><table class="table table-sm align-middle mb-0">
     <thead><tr><th>Job</th><th>Date</th><th>Status</th><th style="width:28%">Progress</th>
       <th class="text-end">Posted</th><th class="text-end">Pending</th><th class="text-end">Failed</th></tr></thead>
@@ -142,7 +141,7 @@
       bar.style.width = pct + '%'; bar.textContent = pct + '%';
       if (++i >= steps.length) {
         clearInterval(tick);
-        done.textContent = '✓ Catalog processed — listings posted (this demo replays the last run).';
+        done.textContent = '✓ Simulation complete. No listings were sent.';
         done.style.display = 'block'; btn.disabled = false;
       }
     }, 450);

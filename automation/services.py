@@ -15,10 +15,10 @@ VARIANTS_PER_PRODUCT = len(VARIANT_GRID)
 
 # the connected steps of the pipeline — used by the overview "how it works" flow
 PIPELINE_STEPS = [
-    ("Catalog", "read every active SKU"),
+    ("Catalog", "sample products"),
     ("Fan-out", f"× {VARIANTS_PER_PRODUCT} variants each"),
     ("Generate", "SKU · title · payload"),
-    ("Post", "marketplace API (bulk)"),
+    ("Post", "simulate posting"),
     ("Track", "posted / pending / failed"),
 ]
 

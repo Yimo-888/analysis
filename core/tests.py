@@ -216,6 +216,14 @@ class ViewSmokeTests(TestCase):
                                    size=sz, title=title, status=Listing.POSTED, posted_on=today)
         self.job_pk = job.pk
 
+    def test_listing_demo_reports_sample_counts_without_claiming_throughput(self):
+        page = self.client.get("/automation/", secure=True)
+        self.assertContains(page, "Replay listing simulation")
+        self.assertNotContains(page, "Throughput")
+        self.assertEqual(page.context["n_base"], 1)
+        self.assertEqual(page.context["catalog_size"], 15)
+        self.assertEqual(len(page.context["jobs"]), 1)
+
     def test_every_app_page_loads(self):
         urls = ["/", "/analytics/", "/analytics-v2/", "/analytics-v2/catalog/",
                 "/automation/", f"/automation/jobs/{self.job_pk}/",
